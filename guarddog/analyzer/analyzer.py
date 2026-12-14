@@ -564,10 +564,17 @@ class Analyzer:
                                     # since yara can match the multiple times in the same file
                                     # leading to finding several times the same word or pattern
                                     # this dedup the matches
+                                    # PHP: key on location as well, so the same shell
+                                    # copied into several files is reported in each.
+                                    # Other ecosystems keep upstream behaviour.
                                     if [
                                         f
                                         for f in rule_results[rule_name]
                                         if finding["code"] == f["code"]
+                                        and (
+                                            self.ecosystem != ECOSYSTEM.PHP
+                                            or finding["location"] == f["location"]
+                                        )
                                     ]:
                                         continue
 
