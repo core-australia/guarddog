@@ -8,7 +8,7 @@ Local fork of [DataDog/guarddog](https://github.com/DataDog/guarddog) **v3.2.0**
 
 - `ecosystems.py`, `analyzer/analyzer.py`: `ECOSYSTEM.PHP`, `LANGUAGE.PHP`, `.php/.phtml/.inc`. For PHP only: line-leading comment markers count as comments (upstream's 4 KB multi-line look-back lets a `/*` inside a string hide code); findings are de-duplicated per location instead of per snippet; a match that begins on a newline (rules that consume their leading context character) is attributed to the line of the code, not the line above.
 - `analyzer/php_leads.py`: `form_php_risks`, the same-file capability + indicator chain used for PHP instead of the stock pairing (stock lets any single high-specificity threat stand alone and pairs across files).
-- `analyzer/sourcecode/capability-php-*.yar` (7) and `threat-php-*.yar` (14); `sourcecode/__init__.py` loads them for the PHP ecosystem only, npm/PyPI scans are byte-identical.
+- `analyzer/sourcecode/capability-php-*.yar` (7) and `threat-php-*.yar` (13); `sourcecode/__init__.py` loads them for the PHP ecosystem only, npm/PyPI scans are byte-identical.
 - `scanners/packagist_package_scanner.py`, `scanners/composer_project_scanner.py`: `guarddog php scan <vendor/name>` (Packagist dist zip) and `guarddog php verify composer.lock|composer.json`.
 - `analyzer/metadata/php/`, `resources/top_php_packages.json`: typosquatting (seed list of about 100 names, refreshed online) and bundled-binary detectors.
 - `tests/analyzer/sourcecode/test_php_rules.py`, `tests/samples/php/`: inert synthetic samples only (including `synthetic/`, 8 supply-chain-style samples and 8 benign look-alikes). No real malware is in this repo.
