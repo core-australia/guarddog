@@ -1,6 +1,6 @@
 # CIB fork of GuardDog: PHP / Composer ecosystem
 
-Local fork of [DataDog/guarddog](https://github.com/DataDog/guarddog) **v3.2.0**, branch `php-ecosystem`. No remote exists: `upstream` is read-only (push URL disabled). It is kept here and consumed by the cib dependency sandbox as a patch (see `scripts/dep-sandbox/guarddog-php-fork.txt` in the cib repo).
+Fork of [DataDog/guarddog](https://github.com/DataDog/guarddog) **v3.2.0** at https://github.com/core-australia/guarddog, branch `php-ecosystem` (default branch `v3` tracks upstream). `upstream` is a read-only remote: nothing is pushed to DataDog. The cib dependency sandbox installs this repo at one pinned commit (see `scripts/dep-sandbox/guarddog-php-fork.txt` in the cib repo).
 
 **Second opinion, not protection.** Rules are capability rules ("the file can run commands, fetch remote code, execute dynamic code, write PHP, create users, run an install hook") and threat-indicator rules (decoder chains, request-controlled calls, hash gates, suspicious endpoints, shell plumbing, tool banners, hardcoded admins, install-hook payloads, ...). A **lead** is reported only when a capability and an indicator are in the **same file**; the score is the stock GuardDog weighted 0-10 (max severity, chain completeness, specificity, sophistication) and 5 or more is "suspicious". On a cluster-split, de-duplicated corpus of 2,191 real public webshell files, measured once on a held-out half (890 files, 98.9% from one collection) the recall is **47%** (flat v1 rules: 45.5%) with 8 of 156 clean WordPress.org and Packagist packages flagged. It is a lead, not a verdict, and a clean scan proves nothing. Never tested on real WordPress-plugin or Composer supply-chain malware (only 8 synthetic samples). Details: `docs/spikes/2335-guarddog-php/report.md` in the cib repo.
 
@@ -24,8 +24,8 @@ git fetch upstream --tags
 git checkout php-ecosystem && git checkout -b php-ecosystem-vX.Y.Z
 git rebase --onto vX.Y.Z v3.2.0     # conflicts are likely only in ecosystems.py, analyzer.py (language map), scanners/__init__.py, metadata/__init__.py
 # run the tests inside the sandbox image (never on the host), then re-measure:
-#   PHP rule tests, plus the public webshell corpora and a full installfiles tree (see the report)
-git -C . diff vX.Y.Z -- guarddog > /tmp/php.patch     # then follow the cib steps below
+#   PHP rule tests, plus the held-out split (eval/) and a full installfiles tree (see the report)
+git push origin php-ecosystem-vX.Y.Z
 ```
 
-Then in the cib repo: set the new upstream version in `scripts/dep-sandbox/guarddog-requirements.txt` (the usual 7-day-old, hashed pins), regenerate `scripts/dep-sandbox/guarddog-php.patch` with `scripts/dep-sandbox/guarddog-php-fork.sh`, and update `guarddog-php-fork.txt` (commit and sha256). The image tag changes with the patch.
+Then in the cib repo: set the new upstream version in `scripts/dep-sandbox/guarddog-requirements.txt` (the usual 7-day-old, hashed pins), and update `fork_commit` and `fork_tarball_sha256` in `scripts/dep-sandbox/guarddog-php-fork.txt` (`curl -sSL https://codeload.github.com/core-australia/guarddog/tar.gz/<commit> | sha256sum`). The image tag changes with that file. Never force-push a pinned commit.
