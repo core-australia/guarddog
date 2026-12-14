@@ -1,0 +1,1 @@
+{"name":"acme/clean-assets","scripts":{"postinstall":"node scripts/build.js","build":"webpack --mode production"}}

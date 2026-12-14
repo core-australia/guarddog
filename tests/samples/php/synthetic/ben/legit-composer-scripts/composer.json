@@ -1,0 +1,1 @@
+{"name":"acme/clean-lib","scripts":{"test":"phpunit","post-install-cmd":["@php vendor/bin/phpcs --config-set installed_paths vendor/slevomat/coding-standard"],"cs":"php-cs-fixer fix --dry-run"}}

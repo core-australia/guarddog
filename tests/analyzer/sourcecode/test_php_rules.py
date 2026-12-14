@@ -23,7 +23,8 @@ def lead_score(path):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy(path, dst)
         a = Analyzer(ECOSYSTEM.PHP)
-        res = a.analyze_sourcecode(tmp)
+        # the PHP layer runs only the PHP rules (the sandbox does the same); generic rules also load for PHP
+        res = a.analyze_sourcecode(tmp, {r for r in a.yara_ruleset if "-php-" in r})
         return a.calculate_package_risk_score(res)["score"]
 
 
@@ -50,6 +51,10 @@ class PhpRules(unittest.TestCase):
         for path in samples(os.path.join(SAMPLES, "neg")):
             if os.path.basename(path) == "b64.php":
                 continue  # known limitation: a trailing // comment after code hides the match
+            self.assertLess(lead_score(path), 5.0, f"{path} must not be a lead")
+
+    def test_synthetic_benign_lookalikes_are_not_leads(self):
+        for path in samples(os.path.join(SAMPLES, "synthetic", "ben")):
             self.assertLess(lead_score(path), 5.0, f"{path} must not be a lead")
 
     def test_leads_need_capability_and_indicator_in_one_file(self):
