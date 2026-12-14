@@ -1,3 +1,5 @@
+> **CIB fork (PHP ecosystem).** See [CIB-FORK.md](CIB-FORK.md) for what is changed and how to rebase onto a newer release.
+
 # GuardDog
 
 [![Test](https://github.com/DataDog/guarddog/actions/workflows/checks.yml/badge.svg)](https://github.com/DataDog/guarddog/actions/workflows/checks.yml)
