@@ -83,6 +83,9 @@ class Analyzer:
             ".go": LANGUAGE.GO,
             ".rs": LANGUAGE.RUST,
             ".rb": LANGUAGE.RUBY,
+            ".php": LANGUAGE.PHP,
+            ".phtml": LANGUAGE.PHP,
+            ".inc": LANGUAGE.PHP,
         }
         return language_map.get(ext)
 
@@ -129,6 +132,7 @@ class Analyzer:
                 LANGUAGE.TYPESCRIPT,
                 LANGUAGE.GO,
                 LANGUAGE.RUST,
+                LANGUAGE.PHP,
             ]:
                 # Search backwards for first /* or */
                 last_open = window.rfind("/*")
@@ -196,13 +200,27 @@ class Analyzer:
                 LANGUAGE.RUBY,
             ] and line_stripped.startswith("#"):
                 return True
+            # PHP: '#' starts a comment unless it is an attribute '#['
+            if (
+                language == LANGUAGE.PHP
+                and line_stripped.startswith("#")
+                and not line_stripped.startswith("#[")
+            ):
+                return True
             if language in [
                 LANGUAGE.JAVASCRIPT,
                 LANGUAGE.TYPESCRIPT,
                 LANGUAGE.GO,
                 LANGUAGE.RUST,
+                LANGUAGE.PHP,
             ] and line_stripped.startswith("//"):
                 return True
+
+            if language == LANGUAGE.PHP:
+                # No multi-line scan for PHP: a '/*' inside any string literal in
+                # the previous 4 KB would hide everything after it (an easy
+                # evasion), so only line-leading comment markers count.
+                return line_stripped.startswith(("/*", "*"))
 
             # Check multi-line comments (byte_offset will be calculated inside if needed)
             return Analyzer._is_in_multiline_comment(

@@ -9,6 +9,7 @@ class ECOSYSTEM(Enum):
     GITHUB_ACTION = "github-action"
     EXTENSION = "extension"
     RUBYGEMS = "rubygems"
+    PHP = "php"
 
 
 class LANGUAGE(Enum):
@@ -20,6 +21,7 @@ class LANGUAGE(Enum):
     GO = "go"
     RUST = "rust"
     RUBY = "ruby"
+    PHP = "php"
 
 
 def get_friendly_name(ecosystem: ECOSYSTEM) -> str:
@@ -38,5 +40,7 @@ def get_friendly_name(ecosystem: ECOSYSTEM) -> str:
             return "Extension"
         case ECOSYSTEM.RUBYGEMS:
             return "RubyGems"
+        case ECOSYSTEM.PHP:
+            return "Packagist"
         case _:
             return ecosystem.value
