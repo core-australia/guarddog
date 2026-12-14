@@ -1,0 +1,1 @@
+{"name":"vendor/lib","scripts":{"post-install-cmd":["@php artisan clear"],"test":"phpunit"},"type":"library"}

