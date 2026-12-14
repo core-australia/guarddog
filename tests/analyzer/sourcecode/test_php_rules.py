@@ -76,6 +76,14 @@ class PhpRules(unittest.TestCase):
             {},
         )
 
+    def test_php_rules_only_in_php_ecosystem(self):
+        from guarddog.analyzer.sourcecode import get_sourcecode_rules
+
+        for eco in ECOSYSTEM:
+            ids = {r.id for r in get_sourcecode_rules(eco)}
+            has = any(i.startswith("threat-php-") for i in ids)
+            self.assertEqual(has, eco == ECOSYSTEM.PHP, eco)
+
     def test_composer_lock(self):
         raw = json.dumps({
             "packages": [{"name": "a/b", "version": "v1.0.0"}, {"name": "c/d", "version": "dev-main"}],
