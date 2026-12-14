@@ -28,4 +28,4 @@ git rebase --onto vX.Y.Z v3.2.0     # conflicts are likely only in ecosystems.py
 git push origin php-ecosystem-vX.Y.Z
 ```
 
-Then in the cib repo: set the new upstream version in `scripts/dep-sandbox/guarddog-requirements.txt` (the usual 7-day-old, hashed pins), and update `fork_commit` and `fork_tarball_sha256` in `scripts/dep-sandbox/guarddog-php-fork.txt` (`curl -sSL https://codeload.github.com/core-australia/guarddog/tar.gz/<commit> | sha256sum`). The image tag changes with that file. Never force-push a pinned commit.
+Then in the cib repo: set the new upstream version in `scripts/dep-sandbox/guarddog-requirements.txt` (the usual 7-day-old, hashed pins), and update `fork_commit` in `scripts/dep-sandbox/guarddog-php-fork.txt`. The image tag changes with that file. Never force-push a pinned commit.
