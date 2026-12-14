@@ -88,8 +88,8 @@ for file_name in yara_rule_file_names:
     rule_ecosystem: Optional[ECOSYSTEM] = (
         ECOSYSTEM.EXTENSION if file_name.startswith(EXTENSION_YARA_PREFIX) else None
     )
-    # threat-php-* rules belong to the PHP ecosystem only, so npm/PyPI/... scans are unchanged
-    if file_name.startswith("threat-php-"):
+    # threat-php-* / capability-php-* rules belong to the PHP ecosystem only, so npm/PyPI/... scans are unchanged
+    if file_name.startswith(("threat-php-", "capability-php-")):
         rule_ecosystem = ECOSYSTEM.PHP
 
     with open(os.path.join(current_dir, file_name), "r") as fd:

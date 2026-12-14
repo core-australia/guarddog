@@ -1,15 +1,14 @@
-rule threat_php_remote_code_fetch
+rule threat_php_remote_loader
 {
     meta:
         author = "CIB PHP spike"
-        description = "Detects PHP that fetches remote content and then executes, includes or writes it"
-        identifies = "threat.runtime.php.remote-code"
+        description = "Indicator: fetched remote content is evaluated, or written to disk and included (loader / dropper)"
+        identifies = "threat.runtime.php-remote-loader"
         severity = "high"
         mitre_tactics = "command-and-control"
         specificity = "high"
         sophistication = "medium"
 
-        max_hits = 3
         path_include = "*.php,*.phtml,*.inc"
 
     strings:

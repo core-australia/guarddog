@@ -9,6 +9,7 @@ from typing import Optional, Dict, List
 
 from guarddog.analyzer.metadata import get_metadata_detectors
 from guarddog.analyzer.sourcecode import get_sourcecode_rules, YaraRule
+from guarddog.analyzer.php_leads import form_php_risks
 from guarddog.analyzer.risk_engine import (
     Finding,
     Level,
@@ -964,7 +965,11 @@ class Analyzer:
 
         # Form risks at package level (not per-file)
         # This allows correlation of capabilities and threats across different files
-        all_risks = form_risks_from_findings(all_findings)
+        if self.ecosystem == ECOSYSTEM.PHP:
+            # PHP leads need a capability AND an indicator in the same file (see php_leads.py)
+            all_risks = form_php_risks(all_findings)
+        else:
+            all_risks = form_risks_from_findings(all_findings)
         log.debug(f"Formed {len(all_risks)} risk(s) at package level")
 
         # Calculate overall package score

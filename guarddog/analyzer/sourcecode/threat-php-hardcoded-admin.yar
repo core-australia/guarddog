@@ -1,18 +1,15 @@
-rule threat_php_wp_backdoor_user
+rule threat_php_hardcoded_admin
 {
     meta:
         author = "CIB PHP spike"
-        description = "Detects WordPress admin account creation or login with hardcoded credentials"
-        identifies = "threat.runtime.php.wp-backdoor-user"
+        description = "Indicator: hardcoded administrator account (literal password, privileged role, early hook, or login without credentials)"
+        identifies = "threat.system.php-hardcoded-admin"
         severity = "high"
         mitre_tactics = "persistence"
         specificity = "high"
         sophistication = "low"
-
-        max_hits = 2
         path_include = "*.php,*.phtml,*.inc"
-        path_exclude = "*/tests/*,*/test/*,tests/*,test/*"
-
+        path_exclude = "*/tests/*,*/test/*,*/Tests/*,*/Test/*,tests/*,test/*"
     strings:
         $insert = /\bwp_(insert|create)_user\s*\(/ nocase
         $role_admin = /['"]role['"]\s*=>\s*['"]administrator['"]/ nocase
@@ -23,9 +20,6 @@ rule threat_php_wp_backdoor_user
         $auth_cookie = /\bwp_set_auth_cookie\s*\(/ nocase
         $early_hook = /add_action\s*\(\s*['"](init|wp_loaded|plugins_loaded|muplugins_loaded)['"]/ nocase
         $set_user_name = /\bwp_set_current_user\s*\(\s*(0\s*,\s*)?['"][^'"]+['"]\s*\)/ nocase
-
     condition:
-        ($insert and ($role_admin or $set_role) and $lit_pass) or
-        $lit_create and ($role_admin or $set_role) or
-        ($set_user_id and $auth_cookie and $early_hook) or $set_user_name
+        ($insert and ($role_admin or $set_role) and $lit_pass) or ($lit_create and ($role_admin or $set_role)) or ($set_user_id and $auth_cookie and $early_hook) or $set_user_name
 }
