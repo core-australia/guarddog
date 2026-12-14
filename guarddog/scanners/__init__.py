@@ -13,6 +13,8 @@ from .github_action_scanner import GithubActionScanner
 from .extension_scanner import ExtensionScanner
 from .rubygems_package_scanner import RubyGemsPackageScanner
 from .rubygems_project_scanner import RubyGemsRequirementsScanner
+from .packagist_package_scanner import PackagistPackageScanner
+from .composer_project_scanner import ComposerRequirementsScanner
 from .scanner import PackageScanner, ProjectScanner
 from ..ecosystems import ECOSYSTEM
 
@@ -44,6 +46,8 @@ def get_package_scanner(ecosystem: ECOSYSTEM) -> Optional[PackageScanner]:
             return ExtensionScanner()
         case ECOSYSTEM.RUBYGEMS:
             return RubyGemsPackageScanner()
+        case ECOSYSTEM.PHP:
+            return PackagistPackageScanner()
     return None
 
 
@@ -74,4 +78,6 @@ def get_project_scanner(ecosystem: ECOSYSTEM) -> Optional[ProjectScanner]:
             return None  # we're not including dependency scanning for this PR
         case ECOSYSTEM.RUBYGEMS:
             return RubyGemsRequirementsScanner()
+        case ECOSYSTEM.PHP:
+            return ComposerRequirementsScanner()
     return None
