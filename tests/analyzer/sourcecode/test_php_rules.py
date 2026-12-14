@@ -16,72 +16,61 @@ from guarddog.scanners.packagist_package_scanner import PackagistPackageScanner
 
 SAMPLES = os.path.join(os.path.dirname(__file__), "..", "..", "samples", "php")
 
-EXPECT = {
-    "eval_decoded.php": "threat-php-eval-decoded",
-    "eval_req.php": "threat-php-eval-decoded",
-    "assert_dec.php": "threat-php-eval-decoded",
-    "preg_e.php": "threat-php-eval-decoded",
-    "create_fn.php": "threat-php-eval-decoded",
-    "webshell.php": "threat-php-webshell",
-    "webshell2.php": "threat-php-webshell",
-    "webshell3.php": "threat-php-webshell",
-    "exec_dyn.php": "threat-php-exec-dynamic",
-    "remote_inc.php": "threat-php-remote-code-fetch",
-    "remote_eval.php": "threat-php-remote-code-fetch",
-    "fetch_write_include.php": "threat-php-remote-code-fetch",
-    "obf_chain.php": "threat-php-obfuscation-chain",
-    "obf_hex.php": "threat-php-obfuscation-chain",
-    "backdoor_user.php": "threat-php-wp-backdoor-user",
-    "backdoor_login.php": "threat-php-wp-backdoor-user",
-    "syn_mu_dropper.php": "threat-php-remote-code-fetch",
-    "syn_remote_eval_wp.php": "threat-php-remote-code-fetch",
-    "syn_include_dropped.php": "threat-php-remote-code-fetch",
-    "syn_eval_chain_goblals.php": "threat-php-eval-decoded",
-    "syn_hidden_admin.php": "threat-php-wp-backdoor-user",
-    "syn_hidden_admin2.php": "threat-php-wp-backdoor-user",
-    "syn_cb_shell.php": "threat-php-webshell",
-    "syn_fn_from_b64.php": "threat-php-obfuscation-chain",
-    "composer_hook/composer.json": "threat-php-composer-scripts",
-    "composer_plugin/composer.json": "threat-php-composer-plugin",
-}
+def lead_score(path):
+    """Score one sample on its own through the PHP lead engine (same-file capability + indicator chain)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        dst = os.path.join(tmp, os.path.relpath(path, os.path.dirname(os.path.dirname(path))))
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copy(path, dst)
+        a = Analyzer(ECOSYSTEM.PHP)
+        res = a.analyze_sourcecode(tmp)
+        return a.calculate_package_risk_score(res)["score"]
 
 
-def hits(root):
-    """Scan each sample on its own: max_hits is counted per scan, not per file."""
-    out = {}
+# Capability-only (or indicator-only) samples: a lead needs both, in one file, by design.
+NOT_LEADS = {"create_fn.php", "exec_dyn.php", "preg_e.php", os.path.join("composer_plugin", "composer.json")}
+
+
+def samples(root):
     for dp, _, files in os.walk(root):
-        for f in files:
-            rel = os.path.relpath(os.path.join(dp, f), root)
-            with tempfile.TemporaryDirectory() as tmp:
-                dst = os.path.join(tmp, rel)
-                os.makedirs(os.path.dirname(dst), exist_ok=True)
-                shutil.copy(os.path.join(dp, f), dst)
-                res = Analyzer(ECOSYSTEM.PHP).analyze_sourcecode(tmp)["results"]
-            for rule, v in res.items():
-                if v:
-                    out.setdefault(rule, []).append(rel)
-    return out
+        for f in sorted(files):
+            yield os.path.join(dp, f)
 
 
 class PhpRules(unittest.TestCase):
     def test_positives(self):
-        found = hits(os.path.join(SAMPLES, "pos"))
-        for rel, rule in EXPECT.items():
-            self.assertIn(rel, found.get(rule, []), f"{rel} should trigger {rule}")
+        for path in samples(os.path.join(SAMPLES, "pos")):
+            rel = os.path.relpath(path, os.path.join(SAMPLES, "pos"))
+            if rel in NOT_LEADS:
+                self.assertLess(lead_score(path), 5.0, f"{rel} is capability-only, not a lead")
+            else:
+                self.assertGreaterEqual(lead_score(path), 5.0, f"{rel} should be a lead")
 
     def test_negatives(self):
-        self.assertEqual(
-            {k: v for k, v in hits(os.path.join(SAMPLES, "neg")).items()
-             if v != ["b64.php"]},  # b64.php: known trailing-comment limitation
-            {},
-        )
+        for path in samples(os.path.join(SAMPLES, "neg")):
+            if os.path.basename(path) == "b64.php":
+                continue  # known limitation: a trailing // comment after code hides the match
+            self.assertLess(lead_score(path), 5.0, f"{path} must not be a lead")
+
+    def test_leads_need_capability_and_indicator_in_one_file(self):
+        from guarddog.analyzer.php_leads import form_php_risks
+        from guarddog.analyzer.risk_engine import Finding, Level
+
+        def f(rule, ident, file):
+            return Finding(rule_name=rule, file_path=file, identifies=ident, severity=Level.HIGH, mitre_tactics=["execution"])
+
+        cap, ind = ("cap-r", "capability.runtime.x"), ("ind-r", "threat.runtime.y")
+        self.assertEqual(form_php_risks([f(*cap, "a.php")]), [])
+        self.assertEqual(form_php_risks([f(*ind, "a.php")]), [])
+        self.assertEqual(form_php_risks([f(*cap, "a.php"), f(*ind, "b.php")]), [])
+        self.assertEqual(len(form_php_risks([f(*cap, "a.php"), f(*ind, "a.php")])), 1)
 
     def test_php_rules_only_in_php_ecosystem(self):
         from guarddog.analyzer.sourcecode import get_sourcecode_rules
 
         for eco in ECOSYSTEM:
             ids = {r.id for r in get_sourcecode_rules(eco)}
-            has = any(i.startswith("threat-php-") for i in ids)
+            has = any(i.startswith(("threat-php-", "capability-php-")) for i in ids)
             self.assertEqual(has, eco == ECOSYSTEM.PHP, eco)
 
     def test_composer_lock(self):

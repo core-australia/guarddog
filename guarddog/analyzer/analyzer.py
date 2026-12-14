@@ -515,16 +515,28 @@ class Analyzer:
 
                             for s in m.strings:
                                 for i in s.instances:
+                                    # PHP: a rule that consumes its leading context
+                                    # character (e.g. `(^|[^>:\w$])eval(`) can match from
+                                    # the newline before the code, which would put the
+                                    # finding on the previous line (often a comment).
+                                    match_offset = i.offset
+                                    if self.ecosystem == ECOSYSTEM.PHP and isinstance(
+                                        i.matched_data, bytes
+                                    ):
+                                        match_offset += len(i.matched_data) - len(
+                                            i.matched_data.lstrip()
+                                        )
+
                                     # Convert byte offset to line number for better readability
                                     line_number = self.get_line_number_from_offset(
-                                        scan_file_target_abspath, i.offset
+                                        scan_file_target_abspath, match_offset
                                     )
 
                                     # Filter out matches in comments
                                     if self.is_match_in_comment(
                                         scan_file_target_abspath,
                                         line_number=line_number,
-                                        byte_offset=i.offset,
+                                        byte_offset=match_offset,
                                     ):
                                         log.debug(
                                             f"Filtered match in comment at {scan_file_target_relpath}:{line_number}"
